@@ -1,6 +1,7 @@
 package com.darkbrotherz.rcrobocontrolpro
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
@@ -42,9 +43,36 @@ class CarControlActivity : AppCompatActivity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         setContentView(R.layout.activity_car_control)
 
+        val projectIndex = intent.getIntExtra("PROJECT_INDEX", 0)
+        val showServoLedButton = intent.getBooleanExtra("SHOW_SERVO_LED_BUTTON", false)
+
         // Back Button
         findViewById<ImageView>(R.id.btnBack)?.setOnClickListener {
             finish()
+        }
+
+        // Aux Servo & LED Controls Button and Additional Buttons (Shown ONLY when launched from Robot Project)
+        val btnAuxControls = findViewById<CardView>(R.id.btnAuxControls)
+        val btnDiffLock = findViewById<CardView>(R.id.btnDiffLock)
+        val btnDumpUp = findViewById<CardView>(R.id.btnDumpUp)
+        val btnDumpDown = findViewById<CardView>(R.id.btnDumpDown)
+
+        if (showServoLedButton) {
+            btnAuxControls?.visibility = View.VISIBLE
+            btnDiffLock?.visibility = View.VISIBLE
+            btnDumpUp?.visibility = View.VISIBLE
+            btnDumpDown?.visibility = View.VISIBLE
+
+            btnAuxControls?.setOnClickListener {
+                val auxIntent = Intent(this, LiveHardwareControlActivity::class.java)
+                auxIntent.putExtra("PROJECT_INDEX", projectIndex)
+                startActivity(auxIntent)
+            }
+        } else {
+            btnAuxControls?.visibility = View.GONE
+            btnDiffLock?.visibility = View.INVISIBLE
+            btnDumpUp?.visibility = View.INVISIBLE
+            btnDumpDown?.visibility = View.INVISIBLE
         }
 
         // Speed Controller Setup (SeekBar 0 - 255)
@@ -124,14 +152,10 @@ class CarControlActivity : AppCompatActivity() {
         }
 
         // 6. Tipper Dump Up & Down (Hold-to-Press)
-        val btnDumpUp = findViewById<CardView>(R.id.btnDumpUp)
         setupHoldCardButton(btnDumpUp, "CMD,DUMP,UP\n", "CMD,DUMP,STOP\n")
-
-        val btnDumpDown = findViewById<CardView>(R.id.btnDumpDown)
         setupHoldCardButton(btnDumpDown, "CMD,DUMP,DOWN\n", "CMD,DUMP,STOP\n")
 
         // 7. Differential Lock / Trailer Release Button (Toggle -> White when ON, Normal when OFF)
-        val btnDiffLock = findViewById<CardView>(R.id.btnDiffLock)
         var isDiffLocked = false
         btnDiffLock?.setOnClickListener {
             isDiffLocked = !isDiffLocked

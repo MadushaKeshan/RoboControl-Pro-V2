@@ -50,7 +50,9 @@ class JoystickFragment : Fragment(), OnStartDragListener {
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var ledSyncManager: LedSyncManager
     private val projectList = mutableListOf<ProjectItem>()
+    private val robotProjectList = mutableListOf<RobotProjectItem>()
     private lateinit var projectAdapter: ProjectAdapter
+    private lateinit var robotProjectAdapter: RobotProjectAdapter
     private lateinit var ledAdapter: LedAdapter
     private var projectCountTracker = 0
     private var ledCountTracker = 0
@@ -62,6 +64,7 @@ class JoystickFragment : Fragment(), OnStartDragListener {
     private lateinit var colorPreview: View
     private lateinit var ledRecyclerView: RecyclerView
     private lateinit var projectTouchHelper: ItemTouchHelper
+    private lateinit var robotProjectTouchHelper: ItemTouchHelper
     private lateinit var ledTouchHelper: ItemTouchHelper
 
     private var selectedRed = 255
@@ -116,8 +119,9 @@ class JoystickFragment : Fragment(), OnStartDragListener {
         }
         view.findViewById<ImageView>(R.id.btnClear)?.setOnClickListener { txtTerminalLog.text = "█" }
 
-        // Bluetooth Setup
-        view.findViewById<Button>(R.id.btnConnected)?.setOnClickListener { showBluetoothDevicesDialog() }
+        // Connection Setup (Bluetooth / Wi-Fi / USB OTG Cable)
+        view.findViewById<Button>(R.id.btnConnected)?.setOnClickListener { showConnectionModeDialog() }
+        view.findViewById<CardView>(R.id.statusBadgeCard)?.setOnClickListener { showConnectionModeDialog() }
 
         // LED Setup
         projectListContainer = view.findViewById(R.id.projectListContainer)
@@ -233,6 +237,50 @@ class JoystickFragment : Fragment(), OnStartDragListener {
             startActivity(Intent(requireContext(), CarControlActivity::class.java))
         }
 
+        // Robot Select Listener & Projects Setup
+        val robotProjectRecyclerView = view.findViewById<RecyclerView>(R.id.robotProjectRecyclerView)
+        loadRobotProjectsData()
+
+        robotProjectAdapter = RobotProjectAdapter(
+            robotProjectList,
+            { robotProjectTouchHelper.startDrag(it) },
+            { saveRobotProjectsData() },
+            { index ->
+                val intent = Intent(requireContext(), RobotArmActivity::class.java)
+                intent.putExtra("PROJECT_INDEX", index)
+                startActivity(intent)
+            },
+            { index -> showRenameRobotProjectDialog(index) }
+        )
+        robotProjectRecyclerView?.layoutManager = LinearLayoutManager(requireContext())
+        robotProjectRecyclerView?.adapter = robotProjectAdapter
+        robotProjectTouchHelper = ItemTouchHelper(createRobotProjectDragCallback())
+        robotProjectTouchHelper.attachToRecyclerView(robotProjectRecyclerView)
+
+        // Robot Project Plus/Delete Actions
+        view.findViewById<ImageView>(R.id.btnAddRobotProject)?.setOnClickListener {
+            robotProjectList.add(RobotProjectItem("Robot Project ${robotProjectList.size + 1}"))
+            robotProjectAdapter.notifyItemInserted(robotProjectList.size - 1)
+            saveRobotProjectsData()
+        }
+
+        view.findViewById<ImageView>(R.id.btnDeleteRobotProject)?.setOnClickListener {
+            val iterator = robotProjectList.iterator()
+            var changed = false
+            while (iterator.hasNext()) {
+                if (iterator.next().isSelected) {
+                    iterator.remove()
+                    changed = true
+                }
+            }
+            if (changed) {
+                robotProjectAdapter.notifyDataSetChanged()
+                saveRobotProjectsData()
+            } else {
+                Toast.makeText(requireContext(), "Select projects to delete", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         // Color Wheel and Slider Listeners
         val imgColorWheel = view.findViewById<ImageView>(R.id.imgColorWheel)
         val sliderBrightness = view.findViewById<SeekBar>(R.id.sliderBrightness)
@@ -325,6 +373,77 @@ class JoystickFragment : Fragment(), OnStartDragListener {
         }
     }
 
+    private fun showConnectionModeDialog() {
+        val bottomSheet = BottomSheetDialog(requireContext())
+        val view = layoutInflater.inflate(R.layout.bottom_sheet_connection, null)
+
+        view.findViewById<CardView>(R.id.cardModeBluetooth)?.setOnClickListener {
+            bottomSheet.dismiss()
+            showBluetoothDevicesDialog()
+        }
+
+        view.findViewById<CardView>(R.id.cardModeWifi)?.setOnClickListener {
+            bottomSheet.dismiss()
+            showWifiConnectionDialog()
+        }
+
+        view.findViewById<CardView>(R.id.cardModeUsb)?.setOnClickListener {
+            bottomSheet.dismiss()
+            BluetoothManager.connectViaUsb(requireContext(), lifecycleScope) { success, msg ->
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        bottomSheet.setContentView(view)
+        bottomSheet.show()
+    }
+
+    private fun showWifiConnectionDialog() {
+        val layout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(60, 30, 60, 10)
+        }
+
+        val lblIp = TextView(requireContext()).apply {
+            text = "Arduino IP Address (ESP8266/ESP32):"
+            textSize = 14f
+            setTextColor(Color.parseColor("#17C3B2"))
+            setPadding(0, 0, 0, 8)
+        }
+        val etIp = EditText(requireContext()).apply {
+            setText("192.168.4.1")
+        }
+
+        val lblPort = TextView(requireContext()).apply {
+            text = "Port Number:"
+            textSize = 14f
+            setTextColor(Color.parseColor("#17C3B2"))
+            setPadding(0, 24, 0, 8)
+        }
+        val etPort = EditText(requireContext()).apply {
+            setText("8080")
+        }
+
+        layout.addView(lblIp)
+        layout.addView(etIp)
+        layout.addView(lblPort)
+        layout.addView(etPort)
+
+        AlertDialog.Builder(requireContext())
+            .setTitle("Wi-Fi / Hotspot Connection")
+            .setView(layout)
+            .setPositiveButton("Connect") { _, _ ->
+                val ip = etIp.text.toString().trim()
+                val port = etPort.text.toString().trim().toIntOrNull() ?: 8080
+                Toast.makeText(requireContext(), "Connecting to $ip:$port...", Toast.LENGTH_SHORT).show()
+                BluetoothManager.connectViaWifi(ip, port, lifecycleScope) { success, msg ->
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     @SuppressLint("MissingPermission")
     private fun showBluetoothDevicesDialog() {
         val d = BottomSheetDialog(requireContext())
@@ -357,26 +476,10 @@ class JoystickFragment : Fragment(), OnStartDragListener {
      * and safely updates the main UI thread.
      */
     private fun startBluetoothReader() {
-        terminalReadJob?.cancel()
-        terminalReadJob = lifecycleScope.launch(Dispatchers.IO) {
-            val socket = BluetoothManager.bluetoothSocket ?: return@launch
-            val buffer = ByteArray(1024)
-
-            try {
-                val inputStream = socket.inputStream
-                while (isActive && socket.isConnected) {
-                    val bytes = inputStream.read(buffer)
-                    if (bytes > 0) {
-                        val incomingText = String(buffer, 0, bytes)
-                        withContext(Dispatchers.Main) {
-                            appendTerminalMessage("< $incomingText")
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+        BluetoothManager.onDataReceived = { incomingText ->
+            appendTerminalMessage("< $incomingText")
         }
+        BluetoothManager.startReader(lifecycleScope)
     }
 
     /**
@@ -526,8 +629,74 @@ class JoystickFragment : Fragment(), OnStartDragListener {
             e.printStackTrace()
         }
     }
+
+    private fun loadRobotProjectsData() {
+        val prefs = requireContext().getSharedPreferences("RoboControlRobotProjects", Context.MODE_PRIVATE)
+        val jsonString = prefs.getString("robot_projects_json", null)
+        if (jsonString != null) {
+            try {
+                robotProjectList.clear()
+                val jsonArray = JSONArray(jsonString)
+                for (i in 0 until jsonArray.length()) {
+                    val projectJson = jsonArray.getJSONObject(i)
+                    val project = RobotProjectItem(
+                        name = projectJson.getString("name"),
+                        verticalServoCount = projectJson.optInt("verticalServoCount", 1),
+                        horizontalServoCount = projectJson.optInt("horizontalServoCount", 1),
+                        ledCount = projectJson.optInt("ledCount", 1),
+                        customButtonCount = projectJson.optInt("customButtonCount", 1)
+                    )
+                    robotProjectList.add(project)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun saveRobotProjectsData() {
+        try {
+            val prefs = requireContext().getSharedPreferences("RoboControlRobotProjects", Context.MODE_PRIVATE)
+            val jsonArray = JSONArray()
+            for (project in robotProjectList) {
+                val projectJson = JSONObject()
+                projectJson.put("name", project.name)
+                projectJson.put("verticalServoCount", project.verticalServoCount)
+                projectJson.put("horizontalServoCount", project.horizontalServoCount)
+                projectJson.put("ledCount", project.ledCount)
+                projectJson.put("customButtonCount", project.customButtonCount)
+                jsonArray.put(projectJson)
+            }
+            prefs.edit().putString("robot_projects_json", jsonArray.toString()).apply()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun showRenameRobotProjectDialog(index: Int) {
+        val et = EditText(requireContext())
+        et.setText(robotProjectList[index].name)
+        AlertDialog.Builder(requireContext())
+            .setTitle("Rename Robot Project")
+            .setView(et)
+            .setPositiveButton("OK") { _, _ ->
+                val newName = et.text.toString().trim()
+                if (newName.isNotEmpty()) {
+                    robotProjectList[index].name = newName
+                    robotProjectAdapter.notifyItemChanged(index)
+                    saveRobotProjectsData()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun createDragCallback(l: MutableList<ProjectItem>, a: RecyclerView.Adapter<*>) = object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
         override fun onMove(r: RecyclerView, v: RecyclerView.ViewHolder, t: RecyclerView.ViewHolder): Boolean { Collections.swap(l, v.adapterPosition, t.adapterPosition); a.notifyItemMoved(v.adapterPosition, t.adapterPosition); return true }
+        override fun onSwiped(v: RecyclerView.ViewHolder, d: Int) {}
+    }
+    private fun createRobotProjectDragCallback() = object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+        override fun onMove(r: RecyclerView, v: RecyclerView.ViewHolder, t: RecyclerView.ViewHolder): Boolean { Collections.swap(robotProjectList, v.adapterPosition, t.adapterPosition); robotProjectAdapter.notifyItemMoved(v.adapterPosition, t.adapterPosition); return true }
         override fun onSwiped(v: RecyclerView.ViewHolder, d: Int) {}
     }
     private fun createDragCallbackForLed(a: LedAdapter) = object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {

@@ -43,6 +43,47 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"/>
     </LinearLayout>
 
+    <!-- Top Center: Open Servo/LED Live Controls Button (Rotated 90 Degrees Right, Extra Large Size) -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/btnAuxControls"
+        android:layout_width="wrap_content"
+        android:layout_height="64dp"
+        android:layout_marginTop="85dp"
+        android:rotation="90"
+        app:cardBackgroundColor="#1A2B2E"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="6dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintStart_toEndOf="@id/driveControls"
+        app:layout_constraintEnd_toStartOf="@id/btnBack"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:paddingHorizontal="24dp">
+
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_robot"
+                app:tint="#FFFFFF"
+                android:contentDescription="Servo Controls" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="SERVO &amp; LED"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+
     <!-- Top Right: Back Arrow (Upward Arrow ↑) -->
     <ImageView
         android:id="@+id/btnBack"
@@ -154,6 +195,7 @@
                 android:layout_width="68dp"
                 android:layout_height="68dp"
                 android:layout_margin="5dp"
+                android:visibility="invisible"
                 app:cardBackgroundColor="#A0A5AA"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
@@ -196,6 +238,7 @@
                 android:layout_width="68dp"
                 android:layout_height="68dp"
                 android:layout_margin="5dp"
+                android:visibility="invisible"
                 app:cardBackgroundColor="#A0A5AA"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
@@ -239,6 +282,7 @@
                 android:layout_width="68dp"
                 android:layout_height="68dp"
                 android:layout_margin="5dp"
+                android:visibility="invisible"
                 app:cardBackgroundColor="#A0A5AA"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"

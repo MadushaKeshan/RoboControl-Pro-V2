@@ -1,6 +1,7 @@
 package com.darkbrotherz.rcrobocontrolpro
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.os.Bundle
@@ -58,6 +59,22 @@ class TruckControlActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         setContentView(R.layout.activity_truck_control)
+
+        val projectIndex = intent.getIntExtra("PROJECT_INDEX", 0)
+        val showServoLedButton = intent.getBooleanExtra("SHOW_SERVO_LED_BUTTON", false)
+
+        // Aux Servo & LED Controls Button (Shown ONLY when launched from Robot Project)
+        val btnAuxControls = findViewById<CardView>(R.id.btnAuxControls)
+        if (showServoLedButton) {
+            btnAuxControls?.visibility = View.VISIBLE
+            btnAuxControls?.setOnClickListener {
+                val auxIntent = Intent(this, LiveHardwareControlActivity::class.java)
+                auxIntent.putExtra("PROJECT_INDEX", projectIndex)
+                startActivity(auxIntent)
+            }
+        } else {
+            btnAuxControls?.visibility = View.GONE
+        }
 
         // Back Button
         findViewById<ImageView>(R.id.btnBack)?.setOnClickListener {

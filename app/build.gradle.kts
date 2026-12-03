@@ -48,6 +48,9 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
     implementation("com.github.bumptech.glide:glide:4.16.0")
 
+    // USB Serial Driver (CH340, FTDI, CP2102, CDC/ACM Arduino Uno/Mega/Nano)
+    implementation("com.github.mik3y:usb-serial-for-android:3.12.0")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
