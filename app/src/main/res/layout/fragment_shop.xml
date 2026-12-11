@@ -86,7 +86,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:src="@drawable/vector"
+                android:src="@drawable/ic_cart"
                 app:tint="#FFFFFF" />
         </LinearLayout>
 

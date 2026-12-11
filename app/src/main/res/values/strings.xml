@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">RoboControl Pro</string>
+    <string name="msg_bt_permission_granted">Bluetooth permission granted!</string>
+    <string name="msg_bt_permission_required">Bluetooth permission is required for hardware control.</string>
+    <string name="msg_coming_soon">Coming Soon in next update!</string>
+    <string name="msg_connected_to_device">Connected to %1$s</string>
+    <string name="msg_max_leds_limit">Maximum 60 LEDs allowed per project.</string>
+    <string name="msg_max_vertical_servos_limit">Maximum 15 vertical servos allowed per project.</string>
+    <string name="msg_max_horizontal_servos_limit">Maximum 15 horizontal servos allowed per project.</string>
+    <string name="msg_added_to_cart">%1$s added to cart</string>
+    <string name="msg_shop_not_configured">Shop service is not configured in this build.</string>
+    <string name="status_connect">Connect</string>
+    <string name="status_connected">Connected</string>
 </resources>
